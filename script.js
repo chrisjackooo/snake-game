@@ -14,6 +14,7 @@ let score;
 let gameOver;
 let animationFrameId;
 let lastFrameTime = 0;
+let occupiedCells;
 const tickDuration = 130;
 
 // Generate food in a random empty square
@@ -25,9 +26,7 @@ function generateFood() {
             x: Math.floor(Math.random() * gridSize),
             y: Math.floor(Math.random() * gridSize)
         };
-    } while (snake.some(part =>
-        part.x === newFood.x && part.y === newFood.y
-    ));
+    } while (occupiedCells.has(`${newFood.x},${newFood.y}`));
 
     return newFood;
 }
@@ -51,6 +50,10 @@ function startGame() {
     gameOver = false;
     lastFrameTime = 0;
     scoreDisplay.textContent = score;
+
+    occupiedCells = new Set(
+        snake.map(part => `${part.x},${part.y}`)
+    );
 
     food = generateFood();
 
@@ -129,17 +132,19 @@ function updateGame() {
     };
 
     const eating = head.x === food.x && head.y === food.y;
-
-    // The tail moves away unless the snake is eating
-    const body = eating ? snake : snake.slice(0, -1);
+    const headKey = `${head.x},${head.y}`;
+    const tail = snake[snake.length - 1];
+    const tailKey = `${tail.x},${tail.y}`;
 
     const hitWall =
         head.x < 0 || head.x >= gridSize ||
         head.y < 0 || head.y >= gridSize;
 
-    const hitSnake = body.some(part =>
-        part.x === head.x && part.y === head.y
-    );
+    // The tail leaves the board unless the snake is eating, so it cannot
+    // be a collision when moving into it.
+    const hitSnake =
+        occupiedCells.has(headKey) &&
+        (eating || headKey !== tailKey);
 
     if (hitWall || hitSnake) {
         gameOver = true;
@@ -150,6 +155,7 @@ function updateGame() {
 
     // Move the snake forward
     snake.unshift(head);
+    occupiedCells.add(headKey);
 
     if (eating) {
         score += 10;
@@ -169,7 +175,8 @@ function updateGame() {
 
         food = generateFood();
     } else {
-        snake.pop();
+        const removedTail = snake.pop();
+        occupiedCells.delete(`${removedTail.x},${removedTail.y}`);
     }
 
     drawGame();
