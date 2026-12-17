@@ -26,7 +26,7 @@ function generateFood() {
             x: Math.floor(Math.random() * gridSize),
             y: Math.floor(Math.random() * gridSize)
         };
-    } while (occupiedCells.has(`${newFood.x},${newFood.y}`));
+    } while (occupiedCells.has(newFood.y * gridSize + newFood.x));
 
     return newFood;
 }
@@ -52,7 +52,7 @@ function startGame() {
     scoreDisplay.textContent = score;
 
     occupiedCells = new Set(
-        snake.map(part => `${part.x},${part.y}`)
+        snake.map(part => part.y * gridSize + part.x)
     );
 
     food = generateFood();
@@ -132,9 +132,9 @@ function updateGame() {
     };
 
     const eating = head.x === food.x && head.y === food.y;
-    const headKey = `${head.x},${head.y}`;
+    const headKey = head.y * gridSize + head.x;
     const tail = snake[snake.length - 1];
-    const tailKey = `${tail.x},${tail.y}`;
+    const tailKey = tail.y * gridSize + tail.x;
 
     const hitWall =
         head.x < 0 || head.x >= gridSize ||
@@ -176,7 +176,7 @@ function updateGame() {
         food = generateFood();
     } else {
         const removedTail = snake.pop();
-        occupiedCells.delete(`${removedTail.x},${removedTail.y}`);
+        occupiedCells.delete(removedTail.y * gridSize + removedTail.x);
     }
 
     drawGame();
